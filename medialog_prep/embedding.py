@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import functools
 import os
+import threading
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -13,6 +14,8 @@ if TYPE_CHECKING:
 DEFAULT_MODEL = "deepvk/USER-bge-m3"
 DEFAULT_DIMENSION = 1024
 DEFAULT_BATCH_SIZE = 16
+
+_guard = threading.Lock()
 
 
 def model_name() -> str:
@@ -61,7 +64,8 @@ class Embedder:
 
     @property
     def dimension(self) -> int:
-        model = _load(self.model, self.device)
+        with _guard:
+            model = _load(self.model, self.device)
         read = getattr(model, "get_embedding_dimension", model.get_sentence_embedding_dimension)
         reported = read()
 
@@ -71,12 +75,13 @@ class Embedder:
         if not texts:
             return []
 
-        vectors = _load(self.model, self.device).encode(
-            list(texts),
-            batch_size=self.batch,
-            normalize_embeddings=True,
-            show_progress_bar=False,
-            convert_to_numpy=True,
-        )
+        with _guard:
+            vectors = _load(self.model, self.device).encode(
+                list(texts),
+                batch_size=self.batch,
+                normalize_embeddings=True,
+                show_progress_bar=False,
+                convert_to_numpy=True,
+            )
 
         return [[float(value) for value in vector] for vector in vectors]
