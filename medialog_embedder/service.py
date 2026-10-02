@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, JsonValue
 
-from medialog_prep.embedding import Embedder
+from medialog_embedder.embedding import Embedder
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Sequence
@@ -186,7 +186,7 @@ class _SpecStub:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="medialog-prep-service")
+    parser = argparse.ArgumentParser(prog="medialog-embedder")
     parser.add_argument("--openapi", type=Path)
     args = parser.parse_args(argv)
 

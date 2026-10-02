@@ -9,17 +9,17 @@ WORKDIR /app
 
 COPY pyproject.toml ./
 
-RUN mkdir medialog_prep \
- && touch medialog_prep/__init__.py \
+RUN mkdir medialog_embedder \
+ && touch medialog_embedder/__init__.py \
  && pip install --index-url https://download.pytorch.org/whl/cpu torch \
  && pip install . \
- && pip uninstall --yes medialog-prep \
- && rm -rf medialog_prep
+ && pip uninstall --yes medialog-embedder \
+ && rm -rf medialog_embedder
 
-COPY medialog_prep ./medialog_prep
+COPY medialog_embedder ./medialog_embedder
 
 RUN pip install --no-deps .
 
 EXPOSE 8081
 
-CMD ["python", "-m", "medialog_prep.service"]
+CMD ["python", "-m", "medialog_embedder.service"]
