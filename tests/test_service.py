@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 
-from medialog_embedder.service import MAX_TEXTS, create_app
+from embedder.service import MAX_TEXTS, create_app
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -99,7 +99,7 @@ def test_model_is_not_loaded_without_request(embedder: FakeEmbedder) -> None:
 
 
 def test_spec_is_openapi_30_for_postman() -> None:
-    from medialog_embedder.service import OPENAPI_VERSION, spec
+    from embedder.service import OPENAPI_VERSION, spec
 
     document = spec()
 
@@ -108,7 +108,7 @@ def test_spec_is_openapi_30_for_postman() -> None:
 
 
 def test_spec_describes_both_endpoints() -> None:
-    from medialog_embedder.service import spec
+    from embedder.service import spec
 
     paths = spec()["paths"]
 
@@ -117,20 +117,17 @@ def test_spec_describes_both_endpoints() -> None:
 
 
 def test_spec_carries_servers_and_example() -> None:
-    from medialog_embedder.service import SAMPLE_TEXTS, spec
+    from embedder.service import SAMPLE_TEXTS, spec
 
     document = spec()
     texts = document["components"]["schemas"]["EmbedRequest"]["properties"]["texts"]
 
-    assert [server["url"] for server in document["servers"]] == [
-        "http://localhost:8081",
-        "http://localhost:8082",
-    ]
+    assert [server["url"] for server in document["servers"]] == ["http://localhost:8081"]
     assert texts["example"] == SAMPLE_TEXTS
 
 
 def test_spec_has_no_openapi_31_constructs() -> None:
-    from medialog_embedder.service import spec
+    from embedder.service import spec
 
     def walk(node: object) -> list[str]:
         found: list[str] = []
@@ -154,7 +151,7 @@ def test_spec_has_no_openapi_31_constructs() -> None:
 def test_written_spec_matches_generated(tmp_path: Path) -> None:
     import json
 
-    from medialog_embedder.service import spec, write_spec
+    from embedder.service import spec, write_spec
 
     target = tmp_path / "nested" / "openapi.json"
     write_spec(target)

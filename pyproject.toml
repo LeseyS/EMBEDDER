@@ -1,5 +1,5 @@
 [project]
-name = "medialog-embedder"
+name = "embedder"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
@@ -21,7 +21,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["medialog_embedder*"]
+include = ["embedder*"]
 
 [tool.ruff]
 line-length = 100
@@ -59,7 +59,7 @@ ignore = [
 python_version = "3.11"
 strict = true
 warn_unreachable = true
-files = ["medialog_embedder", "tests"]
+files = ["embedder", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

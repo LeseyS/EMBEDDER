@@ -11,23 +11,26 @@ if TYPE_CHECKING:
 
     from sentence_transformers import SentenceTransformer
 
-DEFAULT_MODEL = "deepvk/USER-bge-m3"
-DEFAULT_DIMENSION = 1024
 DEFAULT_BATCH_SIZE = 16
+DIMENSION_PROBE = "dimension probe"
 
 _guard = threading.Lock()
 
 
 def model_name() -> str:
-    return os.environ.get("MEDIALOG_EMBEDDING_MODEL", DEFAULT_MODEL)
+    name = os.environ.get("EMBEDDER_MODEL", "").strip()
+    if not name:
+        raise ValueError("EMBEDDER_MODEL is not set")
+
+    return name
 
 
 def batch_size() -> int:
-    return int(os.environ.get("MEDIALOG_EMBEDDING_BATCH", DEFAULT_BATCH_SIZE))
+    return int(os.environ.get("EMBEDDER_BATCH") or DEFAULT_BATCH_SIZE)
 
 
 def device_name() -> str | None:
-    return os.environ.get("MEDIALOG_EMBEDDING_DEVICE") or None
+    return os.environ.get("EMBEDDER_DEVICE") or None
 
 
 def pick_device() -> str:
@@ -62,14 +65,17 @@ class Embedder:
             batch=batch_size(),
         )
 
-    @property
+    @functools.cached_property
     def dimension(self) -> int:
         with _guard:
             model = _load(self.model, self.device)
         read = getattr(model, "get_embedding_dimension", model.get_sentence_embedding_dimension)
         reported = read()
 
-        return DEFAULT_DIMENSION if reported is None else int(reported)
+        if reported is not None:
+            return int(reported)
+
+        return len(self.encode([DIMENSION_PROBE])[0])
 
     def encode(self, texts: Sequence[str]) -> list[list[float]]:
         if not texts:

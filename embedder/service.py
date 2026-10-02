@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, JsonValue
 
-from medialog_embedder.embedding import Embedder
+from embedder.embedding import Embedder
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Sequence
@@ -19,25 +19,27 @@ if TYPE_CHECKING:
 MAX_TEXTS = 64
 MAX_CHARS = 200_000
 
-TITLE = "Medialog RAG — сервис эмбеддингов"
+TITLE = "Сервис эмбеддингов"
 VERSION = "1.0.0"
 OPENAPI_VERSION = "3.0.3"
 DEFAULT_HOST = "0.0.0.0"
 DEFAULT_PORT = 8081
 
 DESCRIPTION = """
-Считает векторные представления текста моделью `deepvk/USER-bge-m3`.
+Считает векторные представления текстов моделью sentence-transformers, заданной при запуске.
 
-Та же модель и та же нормализация, которыми проиндексированы разделы справки,
-поэтому вектор запроса сравним с векторами документов в Postgres.
+Сервис не знает, откуда пришли тексты и где будут храниться векторы: принимает строки
+и отдаёт по вектору на каждую. Какая модель загружена и какой размерности векторы,
+сообщает `/health`. Чтобы векторы были сравнимы между собой, их надо считать одной
+и той же моделью — за это отвечает тот, кто сервисом пользуется.
 
 Векторы нормализованы: длина каждого равна единице, скалярное произведение
 двух векторов и есть их косинусная близость.
 """.strip()
 
 SAMPLE_TEXTS: list[JsonValue] = [
-    "как настроить требования к сложности пароля",
-    "куда нажать чтобы отменить запись на приём",
+    "первый текст для векторизации",
+    "второй текст в том же запросе",
 ]
 
 
@@ -83,7 +85,7 @@ class ErrorResponse(BaseModel):
 
 
 def warm_on_start() -> bool:
-    return os.environ.get("MEDIALOG_SERVICE_WARM", "1") != "0"
+    return os.environ.get("EMBEDDER_WARM", "1") != "0"
 
 
 def create_app(embedder: SupportsEmbedding | None = None) -> FastAPI:
@@ -101,10 +103,7 @@ def create_app(embedder: SupportsEmbedding | None = None) -> FastAPI:
         version=VERSION,
         description=DESCRIPTION,
         lifespan=lifespan,
-        servers=[
-            {"url": "http://localhost:8081", "description": "локальный запуск, make py-serve"},
-            {"url": "http://localhost:8082", "description": "docker, make embedder-up"},
-        ],
+        servers=[{"url": "http://localhost:8081", "description": "локальный запуск, make serve"}],
     )
     app.openapi_version = OPENAPI_VERSION
 
@@ -171,7 +170,7 @@ def write_spec(path: Path) -> int:
 class _SpecStub:
     @property
     def model(self) -> str:
-        return "deepvk/USER-bge-m3"
+        return "example/model"
 
     @property
     def device(self) -> str:
@@ -186,7 +185,7 @@ class _SpecStub:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="medialog-embedder")
+    parser = argparse.ArgumentParser(prog="embedder")
     parser.add_argument("--openapi", type=Path)
     args = parser.parse_args(argv)
 
@@ -195,13 +194,19 @@ def main(argv: list[str] | None = None) -> None:
         print(f"{written} байт → {args.openapi}")
         return
 
+    try:
+        app = create_app()
+    except ValueError as err:
+        print(f"error: {err}", file=sys.stderr)
+        raise SystemExit(2) from err
+
     import uvicorn
 
     uvicorn.run(
-        create_app(),
-        host=os.environ.get("MEDIALOG_SERVICE_HOST", DEFAULT_HOST),
-        port=int(os.environ.get("MEDIALOG_SERVICE_PORT", str(DEFAULT_PORT))),
-        log_level=os.environ.get("MEDIALOG_SERVICE_LOG_LEVEL", "info"),
+        app,
+        host=os.environ.get("EMBEDDER_HOST") or DEFAULT_HOST,
+        port=int(os.environ.get("EMBEDDER_PORT") or DEFAULT_PORT),
+        log_level=os.environ.get("EMBEDDER_LOG_LEVEL") or "info",
     )
 
 

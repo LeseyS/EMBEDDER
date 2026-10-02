@@ -1,4 +1,4 @@
-name: deploy
+name: image
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy
+  group: image
   cancel-in-progress: false
 
 jobs:
@@ -46,7 +46,7 @@ jobs:
       - uses: docker/metadata-action@v5
         id: meta
         with:
-          images: ghcr.io/${{ github.repository_owner }}/medialog-embedder
+          images: ghcr.io/${{ github.repository_owner }}/embedder
           tags: |
             type=raw,value=latest
             type=sha,prefix=sha-,format=short
@@ -61,22 +61,3 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  deploy:
-    needs: image
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - name: Authorize on the server
-        env:
-          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-
-      - name: Restart the stack
-        env:
-          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
-        run: ssh "$TARGET" '/opt/medialog/restart.sh'
