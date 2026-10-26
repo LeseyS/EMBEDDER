@@ -13,7 +13,7 @@ PORT ?= 8081
 
 .DEFAULT_GOAL := help
 
-.PHONY: help env venv lint test check serve openapi image run
+.PHONY: help env venv lint test check serve openapi image run release
 
 help:
 	@echo "Окружение"
@@ -24,6 +24,7 @@ help:
 	@echo "  make lint      ruff + mypy"
 	@echo "  make test      pytest"
 	@echo "  make check     lint + test"
+	@echo "  make release v=1.2.3   тег v1.2.3 с актуального main: образ и релиз на GitHub"
 	@echo "  make serve     сервис локально, порт $(PORT), модель из EMBEDDER_MODEL"
 	@echo "  make openapi   пересобрать openapi.json из кода"
 	@echo
@@ -59,3 +60,7 @@ image:
 
 run:
 	docker run --rm -p $(PORT):8081 -e EMBEDDER_MODEL -v embedder-models:/models $(IMAGE)
+
+release:
+	@test -n "$(v)" || { echo "укажите версию: make release v=1.2.3"; exit 1; }
+	./scripts/release.sh "$(v)"
